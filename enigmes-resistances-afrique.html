@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Les énigmes de la résistance</title>
+<style>
+:root{--fond:#eef0fa;--carte:#fff;--texte:#17183b;--indigo:#27307a;--or:#e8a317;--ok:#1d7a4c;--non:#b3293f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--fond:#10112b;--carte:#1c1e44;--texte:#eef0fa;--indigo:#aab4ff;--ok:#62d69a;--non:#ff8c9d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--texte);font:17px/1.6 Georgia,serif}
+.bande{height:18px;background:repeating-linear-gradient(90deg,#27307a 0 34px,#e8a317 34px 46px,#17183b 46px 60px,#eef0fa 60px 66px)}
+main{max-width:600px;margin:auto;padding:20px}
+h1{font-size:2rem;line-height:1.15;color:var(--indigo)}
+.chemin{display:flex;gap:6px;margin:16px 0}
+.chemin i{flex:1;height:10px;background:var(--carte);border:1px solid var(--indigo)}
+.chemin i.gagne{background:var(--or)}
+.chemin i.rate{background:var(--non)}
+.carte{background:var(--carte);padding:20px;border-top:5px solid var(--or)}
+button{display:block;width:100%;margin:10px 0;padding:12px;font:inherit;text-align:left;color:inherit;background:transparent;border:2px solid var(--indigo);border-radius:4px;cursor:pointer}
+button:disabled{cursor:default;opacity:.65}
+button.bon{border-color:var(--ok);background:#1d7a4c33;opacity:1}
+button.faux{border-color:var(--non);background:#b3293f33;opacity:1}
+button.action{text-align:center;background:#27307a;color:#fff;border-color:#27307a}
+.lien{border:0;text-decoration:underline;width:auto;padding:4px 0}
+</style>
+</head>
+<body>
+<div class="bande"></div>
+<main>
+<h1>Les énigmes de la résistance</h1>
+<div class="chemin" id="chemin"></div>
+<div class="carte" id="jeu" aria-live="polite"></div>
+</main>
+<script>
+// [forme de résistance, énigme, choix, indice de la bonne réponse, coup de pouce, explication]
+const E=[
+["Diplomatie et guérilla","Reine, je négocie d’égale à égal avec les Portugais, puis je les combats depuis le Matamba. Qui suis-je ?",["Nzinga","Amina de Zaria","Ranavalona Ire"],0,"Je vivais au XVIIe siècle, dans l’actuel Angola.","Nzinga a mêlé alliances, négociations et guerre pendant des décennies contre l’expansion portugaise."],
+["La terre brûlée","Devant l’armée française, je déplace mon empire et ne laisse rien à l’ennemi. Qui suis-je ?",["El Hadj Oumar Tall","Samory Touré","Rabah"],1,"Mon empire s’appelait le Wassoulou.","Samory Touré a résisté environ dix-sept ans, jusqu’à sa capture en 1898."],
+["La victoire militaire","En 1896, une armée africaine écrase les Italiens. Où a lieu la bataille ?",["Isandhlwana","Omdurman","Adoua"],2,"C’est en Éthiopie.","À Adoua, l’empereur Ménélik II et l’impératrice Taytu ont préservé l’indépendance de l’Éthiopie."],
+["La défense du sacré","En 1900, un gouverneur britannique réclame un siège sacré. Je lance alors mon peuple au combat. Qui suis-je ?",["Yaa Asantewaa","Néhanda","Kimpa Vita"],0,"Mon peuple est ashanti (actuel Ghana).","Le Trône d’or incarnait l’âme du peuple ashanti. Yaa Asantewaa a mené la guerre qui porte son nom."],
+["L’armée royale","Dans mon royaume, des femmes soldats redoutées combattent les Français. Quel est ce royaume ?",["Le Kongo","Le Dahomey","Le Bouganda"],1,"Mon roi le plus célèbre ici est Béhanzin.","Les Agojié ont combattu aux côtés de l’armée du roi Béhanzin (actuel Bénin) au début des années 1890."],
+["L’union des peuples","De 1905 à 1907, une eau censée protéger des balles rassemble des peuples contre les Allemands. Quelle est cette révolte ?",["Mau Mau","Chimurenga","Maji Maji"],2,"« Eau » en swahili.","La révolte Maji Maji, dans l’actuelle Tanzanie, a été réprimée très durement ; la famine qui a suivi a fait d’immenses pertes."],
+["Le refus pacifique et spirituel","En Casamance, dans les années 1940, j’encourage à refuser les réquisitions de riz. Qui suis-je ?",["Aline Sitoé Diatta","Ndaté Yalla","Sarraounia"],0,"Je suis une jeune femme diola.","Aline Sitoé Diatta défendait aussi les cultures vivrières et les traditions. Arrêtée en 1943, elle est morte en exil."],
+["La mobilisation des femmes","À Abeokuta, à la fin des années 1940, des milliers de femmes manifestent contre un impôt injuste. Qui les mène ?",["Wangari Maathai","Funmilayo Ransome-Kuti","Miriam Makeba"],1,"Son fils Fela est devenu un musicien célèbre.","Funmilayo Ransome-Kuti et l’Union des femmes d’Abeokuta ont obtenu la suspension de l’impôt et l’abdication temporaire du souverain local."]
+];
+const jeu=document.getElementById('jeu'),chemin=document.getElementById('chemin');
+let n,score,res;
+function barre(){chemin.innerHTML=E.map((_,i)=>`<i class="${res[i]||''}"></i>`).join('')}
+function bouton(texte,classe,action){const b=document.createElement('button');b.textContent=texte;b.className=classe;b.onclick=action;jeu.append(b);return b}
+function debut(){n=0;score=0;res=[];barre();jeu.innerHTML='<p>Huit énigmes pour découvrir comment des peuples d’Afrique ont résisté à la domination : par les armes, la diplomatie, la foi ou la rue.</p><p>Un point par bonne réponse, un demi-point si tu utilises le coup de pouce.</p>';bouton('Commencer le jeu','action',question)}
+function question(){
+ const [forme,texte,choix,bon,aide,info]=E[n];let pouce=false;
+ jeu.innerHTML=`<p><small>Énigme ${n+1} sur ${E.length}</small></p><p><strong>${texte}</strong></p>`;
+ const boutons=choix.map((c,i)=>bouton(c,'',()=>{
+  const juste=i===bon,points=juste?(pouce?.5:1):0;score+=points;res[n]=juste?'gagne':'rate';barre();
+  boutons.forEach(b=>b.disabled=true);boutons[bon].classList.add('bon');if(!juste)boutons[i].classList.add('faux');ind.remove();
+  const p=document.createElement('p');p.innerHTML=`<strong>${juste?'Bien trouvé !':'Pas cette fois.'}</strong> Forme de résistance : ${forme.toLowerCase()}. ${info}`;jeu.append(p);
+  bouton(n<E.length-1?'Énigme suivante':'Voir mon score','action',()=>{n++;n<E.length?question():fin()});
+ }));
+ const ind=bouton('Un coup de pouce','lien',()=>{pouce=true;ind.disabled=true;ind.textContent=aide});
+}
+function fin(){jeu.innerHTML=`<h2>${score} / ${E.length}</h2><p>${score>=7?'Tu es un vrai gardien de la mémoire.':score>=4?'Beau parcours, tu connais déjà plusieurs figures.':'Ces histoires sont maintenant à ta portée : rejoue pour les retenir.'}</p>`;bouton('Rejouer','action',debut)}
+debut();
+</script>
+</body>
+</html>
